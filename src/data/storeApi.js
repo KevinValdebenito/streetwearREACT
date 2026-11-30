@@ -5,30 +5,30 @@ function bearer(token) {
 }
 
 export async function loadSession(token, signal) {
-  const { data } = await api.get('/api/users/me', { ...bearer(token), signal })
+  const { data } = await api.get('/api/v1/users/me', { ...bearer(token), signal })
   return { ...data, token }
 }
 
 export async function login(credentials) {
-  const { data } = await api.post('/api/auth/login', credentials)
+  const { data } = await api.post('/api/v1/auth/login', credentials)
   return loadSession(data.token)
 }
 
 export function saveApiProduct(token, id, product) {
   return id === null
-    ? api.post('/products', product, bearer(token))
-    : api.put(`/products/${id}`, product, bearer(token))
+    ? api.post('/api/v1/products', product, bearer(token))
+    : api.put(`/api/v1/products/${id}`, product, bearer(token))
 }
 
 export function deleteApiProduct(token, id) {
-  return api.delete(`/products/${id}`, bearer(token))
+  return api.delete(`/api/v1/products/${id}`, bearer(token))
 }
 
 export function sendContactMessage(message) {
-  return api.post('/api/contact', message)
+  return api.post('/api/v1/contact', message)
 }
 
 export async function listContactMessages(token, signal) {
-  const { data } = await api.get('/api/contact', { ...bearer(token), signal })
+  const { data } = await api.get('/api/v1/contact', { ...bearer(token), signal })
   return data
 }
