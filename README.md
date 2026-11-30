@@ -49,6 +49,14 @@ npm run coverage
 npm run build
 ```
 
+Para conectar Vite con el backend local desde CMD, inicia el frontend con:
+
+```cmd
+set "VITE_CATALOG_API_URL=/caos-api" && npm.cmd run dev -- --port 5173 --strictPort
+```
+
+El frontend agrega `/api/v1` a las rutas de la API. En despliegues, configura `VITE_CATALOG_API_URL` con la URL base del backend, sin el prefijo `/api/v1`.
+
 ## Despliegue
 
 La aplicación está publicada en Vercel:
