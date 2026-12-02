@@ -22,6 +22,9 @@ test('muestra el estado de catálogo vacío cuando la API responde con una lista
   render(<App />)
 
   expect(await screen.findByText('El catálogo aún no tiene productos.')).toBeVisible()
+  expect(get).toHaveBeenCalledWith('/api/v1/products', expect.objectContaining({
+    signal: expect.any(AbortSignal)
+  }))
   expect(screen.queryByRole('alert')).toBeNull()
 })
 

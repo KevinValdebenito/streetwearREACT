@@ -19,7 +19,7 @@ export function useApiCatalog() {
 
     async function load() {
       try {
-        const { data } = await api.get('/products', { signal: controller.signal })
+        const { data } = await api.get('/api/v1/products', { signal: controller.signal })
         if (!Array.isArray(data)) throw new Error('La API no devolvió una lista')
         if (!controller.signal.aborted) setCatalog({ status: 'ready', products: data })
       } catch {

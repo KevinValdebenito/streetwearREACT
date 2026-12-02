@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { UrbanCarousel } from '../components/UrbanCarousel'
 import { apiCatalogEnabled } from '../data/catalogApi'
 import { sendContactMessage } from '../data/storeApi'
 
@@ -36,18 +37,21 @@ export function ContactPage() {
   }
 
   return (
-    <section className="page-section">
-      <h1>Contacto</h1>
-      {!apiCatalogEnabled && <p>El envío está deshabilitado porque la tienda se inició sin conexión a la API.</p>}
-      <form className="checkout-form contact-form" onSubmit={send}>
-        <label>Nombre<input name="name" autoComplete="name" required maxLength={80} /></label>
-        <label>Correo<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-        <label>Mensaje<textarea name="message" required maxLength={2000} rows={5} /></label>
-        <button type="submit" disabled={busy || !apiCatalogEnabled}>
-          {busy ? 'Enviando…' : 'Enviar mensaje'}
-        </button>
-        {error && <p role="alert">{error}</p>}
-      </form>
+    <section className="page-section contact-layout">
+      <div>
+        <h1>Contacto</h1>
+        {!apiCatalogEnabled && <p>El envío está deshabilitado porque la tienda se inició sin conexión a la API.</p>}
+        <form className="checkout-form contact-form" onSubmit={send}>
+          <label>Nombre<input name="name" autoComplete="name" required maxLength={80} /></label>
+          <label>Correo<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+          <label>Mensaje<textarea name="message" required maxLength={2000} rows={5} /></label>
+          <button type="submit" disabled={busy || !apiCatalogEnabled}>
+            {busy ? 'Enviando…' : 'Enviar mensaje'}
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </form>
+      </div>
+      <UrbanCarousel />
       <dialog ref={confirmation} className="contact-confirmation" aria-labelledby="contact-confirmation-title">
         <h2 id="contact-confirmation-title">Mensaje<br />enviado</h2>
         <form method="dialog">

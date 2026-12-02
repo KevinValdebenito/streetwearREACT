@@ -587,7 +587,31 @@ h2 {
   font-size: 2rem;
 }
 
-/* Administration and account */
+.contact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(2rem, 5vw, 6rem);
+}
+
+.contact-layout h1 {
+  font-size: clamp(2.5rem, 6.4vw, 8rem);
+}
+
+.contact-layout .urban-carousel {
+  height: auto;
+  border: 1px solid #f4f1eb;
+}
+
+.contact-layout .urban-carousel:hover img {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-layout .urban-carousel img {
+    animation: none;
+  }
+}
+
 .contact-form button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -885,6 +909,7 @@ footer {
 
   .hero,
   .editorial,
+  .contact-layout,
   .cart-layout,
   .admin-layout {
     grid-template-columns: 1fr;
@@ -892,6 +917,10 @@ footer {
 
   .hero {
     padding-top: 3rem;
+  }
+
+  .contact-layout .urban-carousel {
+    aspect-ratio: 12 / 7;
   }
 
   .hero img {
