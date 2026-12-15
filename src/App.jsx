@@ -4,7 +4,7 @@ import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { Header } from './components/Header'
 import { getProducts, updateProduct } from './data/products'
 import { apiCatalogEnabled, useApiCatalog } from './data/catalogApi'
-import { loadSession } from './data/storeApi'
+import { changeApiOrderStatus, createOrder, getApiErrorMessage, listOrders, loadSession } from './data/storeApi'
 import { getOrders, ORDERS_KEY, saveOrders, updateOrderStatus } from './data/orders'
 import { readStorage, removeStorage, writeStorage } from './data/storage'
 import { AdminPage } from './pages/Admin'
@@ -36,7 +36,10 @@ export default function App() {
   const [restoreToken] = useState(() => apiCatalogEnabled ? readStorage(userKey, null) : null)
   const [restoringSession, setRestoringSession] = useState(Boolean(restoreToken))
   const [user, setUser] = useState(() => apiCatalogEnabled ? null : readStorage(userKey, null))
-  const [orders, setOrders] = useState(getOrders)
+  const [orders, setOrders] = useState(() => apiCatalogEnabled ? [] : getOrders())
+  const [ordersLoading, setOrdersLoading] = useState(false)
+  const [ordersError, setOrdersError] = useState('')
+  const [ordersAttempt, setOrdersAttempt] = useState(0)
 
   useEffect(() => {
     if (!restoreToken) return
@@ -59,8 +62,36 @@ export default function App() {
   }, [cart])
 
   useEffect(() => {
-    writeStorage(ORDERS_KEY, orders)
+    if (!apiCatalogEnabled) writeStorage(ORDERS_KEY, orders)
   }, [orders])
+
+  useEffect(() => {
+    if (!apiCatalogEnabled) return
+
+    if (!user?.token) {
+      setOrders([])
+      setOrdersError('')
+      setOrdersLoading(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setOrders([])
+    setOrdersError('')
+    setOrdersLoading(true)
+    listOrders(user.token, controller.signal)
+      .then((result) => {
+        if (!Array.isArray(result)) throw new Error('La API no devolvió una lista de pedidos.')
+        if (!controller.signal.aborted) setOrders(result)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOrdersError('No pudimos cargar los pedidos. Inténtalo de nuevo.')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOrdersLoading(false)
+      })
+    return () => controller.abort()
+  }, [user?.token, ordersAttempt])
 
   const categories = ['Todas', ...new Set(products.map((product) => product.category))]
 
@@ -113,14 +144,42 @@ export default function App() {
     removeStorage(userKey)
   }
 
-  const changeOrderStatus = (id, status) => {
+  const changeOrderStatus = async (id, status) => {
+    if (apiCatalogEnabled) {
+      try {
+        const updatedOrder = await changeApiOrderStatus(user.token, id, status)
+        setOrders((current) => current.map((order) => order.id === updatedOrder.id ? updatedOrder : order))
+        setOrdersError('')
+      } catch {
+        setOrdersError('No pudimos actualizar el pedido. Inténtalo de nuevo.')
+      }
+      return
+    }
     setOrders((current) => updateOrderStatus(current, id, status))
   }
 
-  const completeOrder = (newOrder) => {
+  const completeOrder = async (newOrder) => {
     if (cart.length === 0) {
       alert('Tu carrito está vacío.')
       return false
+    }
+
+    if (apiCatalogEnabled) {
+      try {
+        const savedOrder = await createOrder(user.token, {
+          name: newOrder.name,
+          address: newOrder.address,
+          delivery: newOrder.delivery,
+          items: cart.map((item) => ({ productId: item.id, quantity: item.quantity }))
+        })
+        setOrders((current) => [savedOrder, ...current])
+        setOrder(savedOrder)
+        setCart([])
+        catalog.retry()
+        return true
+      } catch (error) {
+        throw new Error(getApiErrorMessage(error, 'No se pudo registrar la compra. Revisa tu conexión e inténtalo de nuevo.'))
+      }
     }
 
     const currentProducts = getProducts()
@@ -172,6 +231,9 @@ export default function App() {
         cart={cart}
         user={user}
         orders={orders}
+        ordersLoading={ordersLoading}
+        ordersError={ordersError}
+        onRetryOrders={() => setOrdersAttempt((current) => current + 1)}
         order={order}
         cartCount={cartCount}
         setSearch={setSearch}
@@ -220,6 +282,9 @@ function StoreRoutes({
   cart,
   user,
   orders,
+  ordersLoading,
+  ordersError,
+  onRetryOrders,
   order,
   cartCount,
   setSearch,
@@ -235,10 +300,10 @@ function StoreRoutes({
 }) {
   const navigate = useNavigate()
 
-  const handleLogin = (nextUser) => {
+  const handleLogin = (nextUser, redirectPath) => {
     setUser(nextUser)
     saveUser(nextUser)
-    navigate(nextUser.role === 'admin' ? '/admin' : nextUser.role === 'employee' ? '/pedidos' : '/mi-cuenta')
+    navigate(redirectPath || (nextUser.role === 'admin' ? '/admin' : nextUser.role === 'employee' ? '/pedidos' : '/mi-cuenta'))
   }
 
   const catalogProps = {
@@ -266,7 +331,7 @@ function StoreRoutes({
           <Route path="/productos/:id" element={<CatalogState catalog={catalog} showEmpty={false}><ProductDetailPage products={products} onAdd={addToCart} /></CatalogState>} />
           <Route path="/carrito" element={<CartPage items={cart} onChangeQuantity={changeQuantity} onRemove={(id) => changeQuantity(id, 0)} />} />
           <Route path="/checkout" element={apiCatalogEnabled
-            ? <p className="page-section empty-state">La compra con el catálogo conectado estará disponible al integrar pedidos.</p>
+            ? <ProtectedRoute user={user} role="customer"><CheckoutPage items={cart} initialEmail={user?.email} onComplete={completeOrder} /></ProtectedRoute>
             : <CheckoutPage items={cart} initialEmail={user?.email} onComplete={completeOrder} />} />
           <Route path="/resultado" element={<ResultPage order={order} />} />
           <Route path="/login" element={<LoginPage onLogin={handleLogin} />} />
@@ -278,8 +343,8 @@ function StoreRoutes({
             <AdminPage products={apiCatalogEnabled ? products : localProducts}
               onProductsChange={setProducts} token={user?.token} onApiChange={catalog.retry} onLogout={logout} />
           </ProtectedRoute>} />
-          <Route path="/pedidos" element={<ProtectedRoute user={user} role="employee"><EmployeePage orders={orders} onUpdateStatus={changeOrderStatus} onLogout={logout} /></ProtectedRoute>} />
-          <Route path="/mi-cuenta" element={<ProtectedRoute user={user} role="customer"><CustomerOrdersPage orders={orders} email={user?.email} onLogout={logout} /></ProtectedRoute>} />
+          <Route path="/pedidos" element={<ProtectedRoute user={user} role="employee"><EmployeePage orders={orders} onUpdateStatus={changeOrderStatus} onLogout={logout} ordersLoading={ordersLoading} ordersError={ordersError} onRetryOrders={onRetryOrders} /></ProtectedRoute>} />
+          <Route path="/mi-cuenta" element={<ProtectedRoute user={user} role="customer"><CustomerOrdersPage orders={orders} email={user?.email} onLogout={logout} ordersLoading={ordersLoading} ordersError={ordersError} onRetryOrders={onRetryOrders} /></ProtectedRoute>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

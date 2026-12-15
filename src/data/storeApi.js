@@ -9,6 +9,26 @@ export async function loadSession(token, signal) {
   return { ...data, token }
 }
 
+export async function listOrders(token, signal) {
+  const { data } = await api.get('/api/v1/orders', { ...bearer(token), signal })
+  return data
+}
+
+export async function createOrder(token, order) {
+  const { data } = await api.post('/api/v1/orders', order, bearer(token))
+  return data
+}
+
+export async function changeApiOrderStatus(token, id, status) {
+  const { data } = await api.patch(`/api/v1/orders/${id}/status`, { status }, bearer(token))
+  return data
+}
+
+export function getApiErrorMessage(error, fallback) {
+  const message = error.response?.data?.message ?? error.response?.data?.detail
+  return typeof message === 'string' && message.trim() ? message : fallback
+}
+
 export async function login(credentials) {
   const { data } = await api.post('/api/v1/auth/login', credentials)
   return loadSession(data.token)

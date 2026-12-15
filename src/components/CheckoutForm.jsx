@@ -1,4 +1,4 @@
-export function CheckoutForm({ form, onChange, onSubmit, error }) {
+export function CheckoutForm({ form, onChange, onSubmit, error, submitting = false }) {
   return (
     <>
       {error && <p className="error-message" role="alert">{error}</p>}
@@ -22,7 +22,7 @@ export function CheckoutForm({ form, onChange, onSubmit, error }) {
             <option value="express">Envío express (24 horas)</option>
           </select>
         </label>
-        <button type="submit">Pagar y confirmar compra</button>
+        <button type="submit" disabled={submitting}>{submitting ? 'Procesando compra…' : 'Pagar y confirmar compra'}</button>
       </form>
     </>
   )
