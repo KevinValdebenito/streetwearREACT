@@ -12,10 +12,12 @@ export function Checkout({ items, onComplete, onBack, initialEmail = '' }) {
   })
 
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (submitting) return
 
     const name = form.name.trim()
     const email = form.email.trim()
@@ -37,14 +39,20 @@ export function Checkout({ items, onComplete, onBack, initialEmail = '' }) {
     }
 
     setError('')
-
-    onComplete({
-      ...form,
-      name,
-      email,
-      address,
-      total
-    })
+    setSubmitting(true)
+    try {
+      await onComplete({
+        ...form,
+        name,
+        email,
+        address,
+        total
+      })
+    } catch (failure) {
+      setError(failure.message || 'No se pudo registrar la compra. Inténtalo de nuevo.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -58,7 +66,7 @@ export function Checkout({ items, onComplete, onBack, initialEmail = '' }) {
         <h1>Finalizar compra</h1>
       </div>
 
-      <CheckoutForm form={form} onChange={setForm} onSubmit={submit} error={error} />
+      <CheckoutForm form={form} onChange={setForm} onSubmit={submit} error={error} submitting={submitting} />
       <OrderSummary total={total} />
     </section>
   )
