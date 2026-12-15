@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { Header } from './components/Header'
 import { getProducts, updateProduct } from './data/products'
-import { apiCatalogEnabled, useApiCatalog } from './data/catalogApi'
+import { API_REFRESH_TOKEN_KEY, API_TOKEN_KEY, apiCatalogEnabled, useApiCatalog } from './data/catalogApi'
 import { changeApiOrderStatus, createOrder, getApiErrorMessage, listOrders, loadSession } from './data/storeApi'
 import { getOrders, ORDERS_KEY, saveOrders, updateOrderStatus } from './data/orders'
 import { readStorage, removeStorage, writeStorage } from './data/storage'
@@ -23,7 +23,7 @@ import { ProductDetailPage } from './pages/ProductDetail'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 
 const cartKey = apiCatalogEnabled ? 'CAOS-api-cart' : 'CAOS-cart'
-const userKey = apiCatalogEnabled ? 'CAOS-api-token' : 'CAOS-user'
+const userKey = apiCatalogEnabled ? API_TOKEN_KEY : 'CAOS-user'
 
 export default function App() {
   const [localProducts, setProducts] = useState(getProducts)
@@ -42,6 +42,25 @@ export default function App() {
   const [ordersAttempt, setOrdersAttempt] = useState(0)
 
   useEffect(() => {
+    if (!apiCatalogEnabled) return
+
+    const updateTokens = (event) => {
+      setUser((current) => current ? { ...current, ...event.detail } : current)
+    }
+    const expireSession = () => {
+      setUser(null)
+      removeStorage(userKey)
+      removeStorage(API_REFRESH_TOKEN_KEY)
+    }
+    window.addEventListener('caos:session-refreshed', updateTokens)
+    window.addEventListener('caos:session-expired', expireSession)
+    return () => {
+      window.removeEventListener('caos:session-refreshed', updateTokens)
+      window.removeEventListener('caos:session-expired', expireSession)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!restoreToken) return
     const controller = new AbortController()
     loadSession(restoreToken, controller.signal)
@@ -49,7 +68,10 @@ export default function App() {
         if (!controller.signal.aborted) setUser(session)
       })
       .catch((error) => {
-        if (!controller.signal.aborted && error.response?.status === 401) removeStorage(userKey)
+        if (!controller.signal.aborted && error.response?.status === 401) {
+          removeStorage(userKey)
+          removeStorage(API_REFRESH_TOKEN_KEY)
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setRestoringSession(false)
@@ -142,6 +164,7 @@ export default function App() {
   const logout = () => {
     setUser(null)
     removeStorage(userKey)
+    if (apiCatalogEnabled) removeStorage(API_REFRESH_TOKEN_KEY)
   }
 
   const changeOrderStatus = async (id, status) => {
@@ -242,7 +265,14 @@ export default function App() {
         changeQuantity={changeQuantity}
         setProducts={setProducts}
         setUser={setUser}
-        saveUser={(nextUser) => writeStorage(userKey, apiCatalogEnabled ? nextUser.token : nextUser)}
+        saveUser={(nextUser) => {
+          if (apiCatalogEnabled) {
+            writeStorage(userKey, nextUser.token)
+            writeStorage(API_REFRESH_TOKEN_KEY, nextUser.refreshToken)
+          } else {
+            writeStorage(userKey, nextUser)
+          }
+        }}
         logout={logout}
         changeOrderStatus={changeOrderStatus}
         completeOrder={completeOrder}

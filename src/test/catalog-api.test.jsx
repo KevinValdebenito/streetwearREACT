@@ -2,18 +2,37 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
+import { api } from '../data/catalogApi'
 
-const { get, post, patch } = vi.hoisted(() => {
+const { get, post, patch, request, responseUse } = vi.hoisted(() => {
   vi.stubEnv('VITE_CATALOG_API_URL', '/caos-api')
-  return { get: vi.fn(), post: vi.fn(), patch: vi.fn() }
+  return {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    request: vi.fn(),
+    responseUse: vi.fn()
+  }
 })
 
-vi.mock('axios', () => ({ default: { create: () => ({ get, post, patch }) } }))
+vi.mock('axios', () => ({
+  default: {
+    create: () => ({
+      get,
+      post,
+      patch,
+      request,
+      interceptors: { response: { use: responseUse } }
+    })
+  }
+}))
 
 beforeEach(() => {
   get.mockReset()
   post.mockReset()
   patch.mockReset()
+  request.mockReset()
+  localStorage.clear()
   window.history.replaceState({}, '', '/productos')
 })
 
@@ -146,4 +165,29 @@ test('actualiza el estado desde el panel de empleado mediante PATCH autenticado'
     { status: 'Preparando' },
     { headers: { Authorization: 'Bearer employee-token' } }
   ))
+})
+
+test('renueva los tokens y reintenta una petición cuando el acceso expira', async () => {
+  localStorage.setItem('CAOS-api-token', JSON.stringify('old-access'))
+  localStorage.setItem('CAOS-api-refresh-token', JSON.stringify('valid-refresh'))
+  post.mockResolvedValue({ data: { token: 'new-access', refreshToken: 'new-refresh' } })
+  request.mockResolvedValue({ data: 'retried' })
+  const onRejected = responseUse.mock.calls[0][1]
+
+  const result = await onRejected({
+    response: { status: 401 },
+    config: {
+      url: '/api/v1/orders',
+      headers: { Authorization: 'Bearer old-access' }
+    }
+  })
+
+  expect(result).toEqual({ data: 'retried' })
+  expect(post).toHaveBeenCalledWith('/api/v1/auth/refresh', { refreshToken: 'valid-refresh' })
+  expect(request).toHaveBeenCalledWith(expect.objectContaining({
+    url: '/api/v1/orders',
+    headers: { Authorization: 'Bearer new-access' }
+  }))
+  expect(JSON.parse(localStorage.getItem('CAOS-api-token'))).toBe('new-access')
+  expect(JSON.parse(localStorage.getItem('CAOS-api-refresh-token'))).toBe('new-refresh')
 })

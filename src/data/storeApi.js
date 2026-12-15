@@ -1,4 +1,5 @@
-import { api } from './catalogApi'
+import { api, API_REFRESH_TOKEN_KEY, API_TOKEN_KEY } from './catalogApi'
+import { readStorage, writeStorage } from './storage'
 
 function bearer(token) {
   return { headers: { Authorization: `Bearer ${token}` } }
@@ -6,7 +7,11 @@ function bearer(token) {
 
 export async function loadSession(token, signal) {
   const { data } = await api.get('/api/v1/users/me', { ...bearer(token), signal })
-  return { ...data, token }
+  return {
+    ...data,
+    token: readStorage(API_TOKEN_KEY, token),
+    refreshToken: readStorage(API_REFRESH_TOKEN_KEY, null)
+  }
 }
 
 export async function listOrders(token, signal) {
@@ -31,6 +36,8 @@ export function getApiErrorMessage(error, fallback) {
 
 export async function login(credentials) {
   const { data } = await api.post('/api/v1/auth/login', credentials)
+  writeStorage(API_TOKEN_KEY, data.token)
+  writeStorage(API_REFRESH_TOKEN_KEY, data.refreshToken)
   return loadSession(data.token)
 }
 
