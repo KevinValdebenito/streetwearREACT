@@ -35,8 +35,8 @@ src/
 ## Calidad
 
 Diseño responsive para móvil, tablet y escritorio.
-48 pruebas con Vitest y Testing Library, todas aprobadas.
-Cobertura real: 90,79 % statements, 84,26 % branches, 75 % funciones, 90,79 % líneas. Detalle en DOCUMENTO-COBERTURA-TESTING.md.
+49 pruebas con Vitest y Testing Library, todas aprobadas.
+Cobertura real: 81,97 % statements, 85,11 % branches, 74,35 % funciones, 81,97 % líneas. Detalle en DOCUMENTO-COBERTURA-TESTING.md.
 Requisitos y arquitectura en ERS-V2.md.
 
 ## Comandos
@@ -56,6 +56,8 @@ set "VITE_CATALOG_API_URL=/caos-api" && npm.cmd run dev -- --port 5173 --strictP
 ```
 
 El frontend agrega `/api/v1` a las rutas de la API. En despliegues, configura `VITE_CATALOG_API_URL` con la URL base del backend, sin el prefijo `/api/v1`.
+
+Con el backend conectado, el frontend guarda el access token y el refresh token; cuando una llamada recibe un `401`, renueva el par en `/api/v1/auth/refresh` y reintenta la llamada original.
 
 Con el backend conectado, el checkout requiere una sesión de cliente y crea pedidos mediante `POST /api/v1/orders`. Mi cuenta consulta `GET /api/v1/orders`; el panel de empleado consulta la misma ruta y actualiza estados con `PATCH /api/v1/orders/{id}/status`.
 
