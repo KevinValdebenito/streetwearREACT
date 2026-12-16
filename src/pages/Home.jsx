@@ -23,6 +23,21 @@ export function Home({ products, onAdd, renderFeatured = (grid) => grid }) {
         <h2>Camina lento<br /><em>pero con paso firme </em></h2>
         <p>Descubre videos, cultura y productos seleccionados para quienes convierten cada calle en una pista.</p>
       </section>
+      <section className="content-section video-section">
+        <div className="section-heading">
+          <span>03 / CULTURA EN MOVIMIENTO</span>
+          <h2>Así se rueda en CAOS.</h2>
+        </div>
+        <div className="ratio ratio-16x9">
+          <video controls preload="metadata" poster="/img/branding/nyc-skyline.jpg">
+            <source src="/media/video-caos.mp4" type="video/mp4" />
+            Tu navegador no soporta video HTML5.
+          </video>
+        </div>
+        <p className="video-caption">
+          Un recorrido por la ciudad, la cultura skate y las piezas que dan forma a nuestra colección.
+        </p>
+      </section>
     </>
   )
 }

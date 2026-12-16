@@ -18,6 +18,7 @@ export function Admin({ products, onProductsChange, onLogout, token, onApiChange
   const [form, setForm] = useState(empty)
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
 
   const changeProduct = async (apiAction, localAction) => {
@@ -44,18 +45,16 @@ export function Admin({ products, onProductsChange, onLogout, token, onApiChange
     event.preventDefault()
     if (busy) return
 
-    if (!form.name.trim()) {
-      setError('El nombre es obligatorio.')
-      return
-    }
+    const errors = {}
+    if (!form.name.trim()) errors.name = 'El nombre es obligatorio.'
+    if (Number(form.price) <= 0) errors.price = 'El precio debe ser mayor que cero.'
+    if (Number(form.stock) < 0) errors.stock = 'El stock no puede ser negativo.'
+    if (!form.image.trim()) errors.image = 'La ruta de la imagen es obligatoria.'
 
-    if (Number(form.price) <= 0) {
-      setError('El precio debe ser mayor que cero.')
-      return
-    }
+    setFieldErrors(errors)
 
-    if (Number(form.stock) < 0) {
-      setError('El stock no puede ser negativo.')
+    if (Object.keys(errors).length > 0) {
+      setError(Object.values(errors)[0])
       return
     }
 
@@ -109,6 +108,7 @@ export function Admin({ products, onProductsChange, onLogout, token, onApiChange
           form={form}
           editingId={editingId}
           error={error}
+          fieldErrors={fieldErrors}
           busy={busy}
           onChange={setForm}
           onSubmit={save}

@@ -26,7 +26,7 @@ const product = {
 describe('autenticación y roles', () => {
   it('muestra error con credenciales inválidas', async () => {
     const onLogin = vi.fn()
-    render(<Login onLogin={onLogin} onBack={vi.fn()} />)
+    render(<MemoryRouter><Login onLogin={onLogin} onBack={vi.fn()} /></MemoryRouter>)
     await userEvent.type(screen.getByLabelText(/correo/i), 'alguien@test.cl')
     await userEvent.type(screen.getByLabelText(/contraseña/i), 'incorrecta')
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -40,11 +40,19 @@ describe('autenticación y roles', () => {
     ['cliente@caos.cl', 'customer'],
   ])('identifica el rol de %s', async (email, role) => {
     const onLogin = vi.fn()
-    render(<Login onLogin={onLogin} onBack={vi.fn()} />)
+    render(<MemoryRouter><Login onLogin={onLogin} onBack={vi.fn()} /></MemoryRouter>)
     await userEvent.type(screen.getByLabelText(/correo/i), email)
     await userEvent.type(screen.getByLabelText(/contraseña/i), 'CAOS2026!')
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
     expect(onLogin).toHaveBeenCalledWith({ email, role })
+  })
+
+  it('marca los campos obligatorios del login', async () => {
+    render(<MemoryRouter><Login onLogin={vi.fn()} onBack={vi.fn()} /></MemoryRouter>)
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(screen.getByText('El correo es obligatorio.')).toBeInTheDocument()
+    expect(screen.getByText('La contraseña es obligatoria.')).toBeInTheDocument()
   })
 })
 
@@ -152,6 +160,16 @@ describe('vistas y componentes de navegación', () => {
   it('navega a productos desde la portada', async () => {
     render(<MemoryRouter><Home products={[product]} onAdd={vi.fn()} /></MemoryRouter>)
     expect(screen.getByRole('link', { name: /explorar productos/i })).toHaveAttribute('href', '/productos')
+  })
+
+  it('incluye el video HTML5 de la marca con controles', () => {
+    const { container } = render(<MemoryRouter><Home products={[product]} onAdd={vi.fn()} /></MemoryRouter>)
+    const video = container.querySelector('.video-section video')
+
+    expect(video).not.toBeNull()
+    expect(video).toHaveAttribute('controls')
+    expect(video.querySelector('source')).toHaveAttribute('src', '/media/video-caos.mp4')
+    expect(screen.getByText(/así se rueda en caos/i)).toBeInTheDocument()
   })
 })
 

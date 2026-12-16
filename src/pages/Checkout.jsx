@@ -8,8 +8,8 @@ export function CheckoutPage({ items, initialEmail, onComplete }) {
     <Checkout
       items={items}
       initialEmail={initialEmail}
-      onComplete={(order) => {
-        if (onComplete(order)) {
+      onComplete={async (order) => {
+        if (await onComplete(order)) {
           navigate('/resultado')
         }
       }}

@@ -1,5 +1,5 @@
-
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiCatalogEnabled } from '../data/catalogApi'
 import { login } from '../data/storeApi'
 
@@ -20,13 +20,41 @@ const roleNames = {
 
 export function Login({ onLogin, onBack }) {
   const [credentials, setCredentials] = useState({ email: '', password: '' })
+  const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const role = getRole(credentials.email.trim().toLowerCase())
 
+  const validate = () => {
+    const errors = {}
+    const email = credentials.email.trim()
+
+    if (!email) {
+      errors.email = 'El correo es obligatorio.'
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email = 'Escribe un correo válido.'
+    }
+
+    if (!credentials.password) {
+      errors.password = 'La contraseña es obligatoria.'
+    }
+
+    return errors
+  }
+
   const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
+
+    const errors = validate()
+    setFieldErrors(errors)
+
+    if (Object.keys(errors).length > 0) {
+      setError('Revisa los campos marcados.')
+      return
+    }
+
     if (apiCatalogEnabled) {
       setError('')
       setBusy(true)
@@ -65,31 +93,53 @@ export function Login({ onLogin, onBack }) {
           </p>
         )}
 
-        {error && <p className="error-message" role="alert">{error}</p>}
+        {error && <p className="error-message alert alert-dark" role="alert">{error}</p>}
 
-        <form className="login-form" onSubmit={submit}>
-          <label>
-            Correo electrónico
+        <form className="login-form" onSubmit={submit} noValidate>
+          <div className="form-field">
+            <label className="form-label" htmlFor="login-email">Correo electrónico</label>
             <input
+              id="login-email"
+              className={`form-control${fieldErrors.email ? ' is-invalid' : ''}`}
               type="email"
-              autoComplete="username"
+              required
+              autoComplete="email"
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
               value={credentials.email}
               onChange={(event) => setCredentials({ ...credentials, email: event.target.value })}
             />
-          </label>
+            {fieldErrors.email && (
+              <p id="login-email-error" className="invalid-feedback d-block">{fieldErrors.email}</p>
+            )}
+          </div>
 
-          <label>
-            Contraseña
+          <div className="form-field">
+            <label className="form-label" htmlFor="login-password">Contraseña</label>
             <input
+              id="login-password"
+              className={`form-control${fieldErrors.password ? ' is-invalid' : ''}`}
               type="password"
+              required
               autoComplete="current-password"
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
               value={credentials.password}
               onChange={(event) => setCredentials({ ...credentials, password: event.target.value })}
             />
-          </label>
+            {fieldErrors.password && (
+              <p id="login-password-error" className="invalid-feedback d-block">{fieldErrors.password}</p>
+            )}
+          </div>
 
-          <button type="submit" disabled={busy}>Ingresar</button>
+          <button className="btn btn-danger w-100" type="submit" disabled={busy}>
+            {busy ? 'Ingresando…' : 'Ingresar'}
+          </button>
         </form>
+
+        <p className="login-register">
+          ¿No tienes cuenta? <Link to="/registro">Crear una cuenta</Link>
+        </p>
 
         <button className="back-link" onClick={onBack}>
           ← Volver a la tienda

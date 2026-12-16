@@ -12,22 +12,27 @@ export function Checkout({ items, onComplete, onBack, initialEmail = '' }) {
   })
 
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (submitting) return
 
     const name = form.name.trim()
     const email = form.email.trim()
     const address = form.address.trim()
 
-    if (!name || !email || !address) {
-      setError('Completa todos los datos obligatorios.')
-      return
-    }
+    const errors = {}
+    if (!name) errors.name = 'Escribe tu nombre completo.'
+    if (!email) errors.email = 'El correo es obligatorio.'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Ingresa un correo válido.'
+    if (!address) errors.address = 'La dirección de envío es obligatoria.'
+    setFieldErrors(errors)
 
-    if (!email.includes('@') || !email.includes('.')) {
-      setError('Ingresa un correo válido.')
+    if (Object.keys(errors).length > 0) {
+      setError('Completa todos los datos obligatorios.')
       return
     }
 
@@ -37,14 +42,20 @@ export function Checkout({ items, onComplete, onBack, initialEmail = '' }) {
     }
 
     setError('')
-
-    onComplete({
-      ...form,
-      name,
-      email,
-      address,
-      total
-    })
+    setSubmitting(true)
+    try {
+      await onComplete({
+        ...form,
+        name,
+        email,
+        address,
+        total
+      })
+    } catch (failure) {
+      setError(failure.message || 'No se pudo registrar la compra. Inténtalo de nuevo.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -58,7 +69,7 @@ export function Checkout({ items, onComplete, onBack, initialEmail = '' }) {
         <h1>Finalizar compra</h1>
       </div>
 
-      <CheckoutForm form={form} onChange={setForm} onSubmit={submit} error={error} />
+      <CheckoutForm form={form} onChange={setForm} onSubmit={submit} error={error} fieldErrors={fieldErrors} submitting={submitting} />
       <OrderSummary total={total} />
     </section>
   )

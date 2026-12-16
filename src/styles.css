@@ -12,7 +12,17 @@
 body {
   min-width: 320px;
   margin: 0;
+  color: #f4f1eb;
+  font-family: Arial, Helvetica, sans-serif;
   background: #e30613;
+}
+
+a {
+  color: inherit;
+}
+
+a:hover {
+  color: inherit;
 }
 
 button,
@@ -31,13 +41,28 @@ button {
   position: sticky;
   top: 0;
   z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
   padding: 1.25rem 4vw;
   background: #e30613;
   border-bottom: 1px solid #f4f1eb;
+}
+
+.site-header .container-fluid {
+  gap: 1.5rem;
+}
+
+.site-header .navbar-collapse {
+  gap: 1rem;
+}
+
+.navbar-toggler {
+  padding: 0.4rem 0.6rem;
+  border-color: #f4f1eb;
+}
+
+.cart-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .brand {
@@ -211,6 +236,17 @@ nav button:hover {
   color: #e30613;
   background: #f4f1eb;
   border-radius: 50%;
+}
+
+.video-section video {
+  width: 100%;
+  background: #191919;
+  border: 1px solid #f4f1eb;
+}
+
+.video-caption {
+  max-width: 48rem;
+  margin-top: 1rem;
 }
 
 /* Urban carousel */
@@ -533,20 +569,28 @@ h2 {
 .checkout-form label,
 .admin-form label,
 .login-form label {
-  display: grid;
-  gap: 0.4rem;
   font-weight: 700;
 }
 
-.checkout-form input,
-.checkout-form textarea,
-.checkout-form select,
-.admin-form input,
-.admin-form select,
-.login-form input {
-  width: 100%;
-  padding: 0.8rem;
-  border: 0;
+.form-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.admin-form .form-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-form .form-check-input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.contact-form .form-control {
+  min-height: 2.75rem;
 }
 
 .error-message {
@@ -823,6 +867,15 @@ h2 {
   color: #555;
 }
 
+.login-register {
+  margin-top: 1.2rem;
+}
+
+.login-register a {
+  color: #e30613;
+  font-weight: 700;
+}
+
 .orders-panel {
   color: #191919;
   background: #f4f1eb;
@@ -866,13 +919,101 @@ h2 {
   font-size: 1.2rem;
 }
 
-footer {
+.site-footer {
+  padding: 3rem 4vw 2rem;
+  font-size: 0.8rem;
+  border-top: 1px solid #f4f1eb;
+}
+
+.site-footer-brand {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.site-footer-tagline {
+  max-width: 24rem;
+  margin-bottom: 1rem;
+}
+
+.site-footer-social {
   display: flex;
-  justify-content: space-between;
-  padding: 2rem 8vw;
+  gap: 0.8rem;
+  font-size: 1.2rem;
+}
+
+.site-footer-social a {
+  display: inline-flex;
+  width: 2.2rem;
+  height: 2.2rem;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border: 1px solid #f4f1eb;
+  border-radius: 50%;
+}
+
+.site-footer-social a:hover,
+.site-footer-social a:focus-visible {
+  color: #e30613;
+  background: #f4f1eb;
+}
+
+.site-footer-title {
+  margin: 0 0 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.site-footer-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+}
+
+.site-footer-list a {
   font-size: 0.75rem;
   font-weight: 700;
+  text-decoration: none;
   text-transform: uppercase;
+}
+
+.site-footer-list a:hover,
+.site-footer-list a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
+}
+
+.site-footer-address {
+  display: grid;
+  gap: 0.4rem;
+  font-style: normal;
+}
+
+.site-footer-address a {
+  text-decoration: none;
+}
+
+.site-footer-address a:hover,
+.site-footer-address a:focus-visible {
+  text-decoration: underline;
+}
+
+.site-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  border-top: 1px solid rgb(244 241 235 / 40%);
 }
 
 
@@ -962,7 +1103,8 @@ footer {
     text-align: left;
   }
 
-  footer {
+  footer .site-footer-bottom,
+  .site-footer-bottom {
     flex-direction: column;
     gap: 0.6rem;
   }
