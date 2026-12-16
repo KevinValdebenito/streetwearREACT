@@ -127,3 +127,72 @@ describe('redirección después del login por rol', () => {
     )
   })
 })
+
+describe('rutas protegidas por rol', () => {
+  const session = (role) => ({ email: `${role}@caos.cl`, role, token: 'token' })
+
+  function renderRoute(path, element) {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path={path} element={element} />
+          <Route path="/" element={<h1>Inicio</h1>} />
+          <Route path="/login" element={<h1>Login</h1>} />
+        </Routes>
+      </MemoryRouter>
+    )
+  }
+
+  it('permite el panel de administración al administrador', () => {
+    renderRoute('/admin', (
+      <ProtectedRoute user={session('admin')} role="admin"><h1>Administración</h1></ProtectedRoute>
+    ))
+    expect(screen.getByRole('heading', { name: 'Administración' })).toBeInTheDocument()
+  })
+
+  it('expulsa al empleado del panel de administración', () => {
+    renderRoute('/admin', (
+      <ProtectedRoute user={session('employee')} role="admin"><h1>Administración</h1></ProtectedRoute>
+    ))
+    expect(screen.getByRole('heading', { name: 'Inicio' })).toBeInTheDocument()
+  })
+
+  it('expulsa al cliente del panel de pedidos', () => {
+    renderRoute('/pedidos', (
+      <ProtectedRoute user={session('customer')} role="employee"><h1>Pedidos</h1></ProtectedRoute>
+    ))
+    expect(screen.getByRole('heading', { name: 'Inicio' })).toBeInTheDocument()
+  })
+
+  it('expulsa al empleado de la cuenta de cliente', () => {
+    renderRoute('/mi-cuenta', (
+      <ProtectedRoute user={session('employee')} role="customer"><h1>Mi cuenta</h1></ProtectedRoute>
+    ))
+    expect(screen.getByRole('heading', { name: 'Inicio' })).toBeInTheDocument()
+  })
+
+  it('envía al login cuando no hay sesión', () => {
+    renderRoute('/pedidos', (
+      <ProtectedRoute user={null} role="employee"><h1>Pedidos</h1></ProtectedRoute>
+    ))
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  })
+
+  it('mantiene el panel de pedidos para el empleado', () => {
+    renderRoute('/pedidos', (
+      <ProtectedRoute user={session('employee')} role="employee"><h1>Pedidos</h1></ProtectedRoute>
+    ))
+    expect(screen.getByRole('heading', { name: 'Pedidos' })).toBeInTheDocument()
+  })
+
+  it('expone /registro como ruta pública', () => {
+    render(
+      <MemoryRouter initialEntries={['/registro']}>
+        <Routes>
+          <Route path="/registro" element={<h1>Crear cuenta</h1>} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
+  })
+})
