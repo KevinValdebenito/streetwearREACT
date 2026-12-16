@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { Header } from './components/Header'
 import { getProducts, updateProduct } from './data/products'
 import { API_REFRESH_TOKEN_KEY, API_TOKEN_KEY, apiCatalogEnabled, useApiCatalog } from './data/catalogApi'
@@ -20,6 +20,7 @@ import { LoginPage } from './pages/Login'
 import { ResultPage } from './pages/Result'
 import { NotFoundPage } from './pages/NotFound'
 import { ProductDetailPage } from './pages/ProductDetail'
+import { RegisterPage } from './pages/Register'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 
 const cartKey = apiCatalogEnabled ? 'CAOS-api-cart' : 'CAOS-cart'
@@ -365,6 +366,7 @@ function StoreRoutes({
             : <CheckoutPage items={cart} initialEmail={user?.email} onComplete={completeOrder} />} />
           <Route path="/resultado" element={<ResultPage order={order} />} />
           <Route path="/login" element={<LoginPage onLogin={handleLogin} />} />
+          <Route path="/registro" element={<RegisterPage onRegister={(nextUser) => handleLogin(nextUser)} />} />
           <Route path="/contacto" element={<ContactPage />} />
           <Route path="/admin/mensajes" element={<ProtectedRoute user={user} role="admin">
             <ContactInboxPage token={user?.token} />
@@ -378,10 +380,62 @@ function StoreRoutes({
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      <footer>
-        <span>CAOS SKATE CO.</span>
-        <span>Hecho para rodar.</span>
-        <span>© 2026</span>
+      <footer className="site-footer">
+        <div className="container-fluid">
+          <div className="row gy-4">
+            <div className="col-12 col-lg-4">
+              <p className="site-footer-brand">CAOS SKATE CO.</p>
+              <p className="site-footer-tagline">
+                Skate, diseño y actitud urbana desde Chile. Hecho para rodar.
+              </p>
+              <div className="site-footer-social">
+                <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">
+                  <i className="bi bi-instagram" aria-hidden="true" />
+                </a>
+                <a href="https://www.tiktok.com/" target="_blank" rel="noreferrer" aria-label="TikTok">
+                  <i className="bi bi-tiktok" aria-hidden="true" />
+                </a>
+                <a href="https://www.youtube.com/" target="_blank" rel="noreferrer" aria-label="YouTube">
+                  <i className="bi bi-youtube" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <div className="col-6 col-lg-2">
+              <h2 className="site-footer-title">Tienda</h2>
+              <ul className="list-unstyled site-footer-list">
+                <li><Link to="/productos">Productos</Link></li>
+                <li><Link to="/categorias">Categorías</Link></li>
+                <li><Link to="/ofertas">Ofertas</Link></li>
+                <li><Link to="/carrito">Carrito</Link></li>
+              </ul>
+            </div>
+
+            <div className="col-6 col-lg-2">
+              <h2 className="site-footer-title">Cuenta</h2>
+              <ul className="list-unstyled site-footer-list">
+                <li><Link to="/registro">Crear cuenta</Link></li>
+                <li><Link to="/login">Ingresar</Link></li>
+                <li><Link to="/contacto">Contacto</Link></li>
+              </ul>
+            </div>
+
+            <div className="col-12 col-lg-4">
+              <h2 className="site-footer-title">Contacto</h2>
+              <address className="site-footer-address">
+                <span>Avenida del Skate 1234, Santiago, Chile</span>
+                <a href="mailto:hola@caos.cl">hola@caos.cl</a>
+                <a href="tel:+56223456789">+56 2 2345 6789</a>
+                <span>Lunes a sábado, 10:00 a 19:00</span>
+              </address>
+            </div>
+          </div>
+
+          <div className="site-footer-bottom">
+            <span>© {new Date().getFullYear()} CAOS Skate Co.</span>
+            <span>Proyecto académico · Duoc UC</span>
+          </div>
+        </div>
       </footer>
     </>
   )

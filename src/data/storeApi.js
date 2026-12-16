@@ -41,6 +41,11 @@ export async function login(credentials) {
   return loadSession(data.token)
 }
 
+export async function register(account) {
+  const { data } = await api.post('/api/v1/auth/register', account)
+  return data
+}
+
 export function saveApiProduct(token, id, product) {
   return id === null
     ? api.post('/api/v1/products', product, bearer(token))

@@ -26,7 +26,7 @@ const product = {
 describe('autenticación y roles', () => {
   it('muestra error con credenciales inválidas', async () => {
     const onLogin = vi.fn()
-    render(<Login onLogin={onLogin} onBack={vi.fn()} />)
+    render(<MemoryRouter><Login onLogin={onLogin} onBack={vi.fn()} /></MemoryRouter>)
     await userEvent.type(screen.getByLabelText(/correo/i), 'alguien@test.cl')
     await userEvent.type(screen.getByLabelText(/contraseña/i), 'incorrecta')
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -40,7 +40,7 @@ describe('autenticación y roles', () => {
     ['cliente@caos.cl', 'customer'],
   ])('identifica el rol de %s', async (email, role) => {
     const onLogin = vi.fn()
-    render(<Login onLogin={onLogin} onBack={vi.fn()} />)
+    render(<MemoryRouter><Login onLogin={onLogin} onBack={vi.fn()} /></MemoryRouter>)
     await userEvent.type(screen.getByLabelText(/correo/i), email)
     await userEvent.type(screen.getByLabelText(/contraseña/i), 'CAOS2026!')
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
