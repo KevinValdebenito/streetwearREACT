@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Header } from '../components/Header'
+import { LoginPage } from '../pages/Login'
 import { NotFoundPage } from '../pages/NotFound'
 import { ProductDetailPage } from '../pages/ProductDetail'
 import { ResultPage } from '../pages/Result'
@@ -81,5 +83,47 @@ describe('React Router', () => {
       </MemoryRouter>
     )
     expect(screen.getByRole('heading', { name: 'Productos' })).toBeInTheDocument()
+  })
+})
+
+describe('redirección después del login por rol', () => {
+  async function loginAs(email) {
+    const onLogin = vi.fn()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: { pathname: '/admin' } } }]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage onLogin={onLogin} />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText(/correo/i), email)
+    await user.type(screen.getByLabelText(/contras/i), 'CAOS2026!')
+    await user.click(screen.getByRole('button', { name: /ingresar/i }))
+    return onLogin
+  }
+
+  it('envía al empleado a pedidos aunque venga de una ruta de administrador', async () => {
+    const onLogin = await loginAs('empleado@caos.cl')
+    expect(onLogin).toHaveBeenCalledWith(
+      { role: 'employee', email: 'empleado@caos.cl' },
+      '/pedidos'
+    )
+  })
+
+  it('envía al administrador a su panel cuando viene de esa ruta', async () => {
+    const onLogin = await loginAs('admin@caos.cl')
+    expect(onLogin).toHaveBeenCalledWith(
+      { role: 'admin', email: 'admin@caos.cl' },
+      '/admin'
+    )
+  })
+
+  it('envía al cliente a su cuenta cuando la ruta de origen no corresponde', async () => {
+    const onLogin = await loginAs('cliente@caos.cl')
+    expect(onLogin).toHaveBeenCalledWith(
+      { role: 'customer', email: 'cliente@caos.cl' },
+      '/mi-cuenta'
+    )
   })
 })
